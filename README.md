@@ -48,6 +48,21 @@ Open `http://localhost:8080`. PostgreSQL persists in the `postgres_data` volume.
 
 For Linux production, place the application behind an HTTPS-terminating Nginx reverse proxy with a valid certificate; forward `/api/` to the Django service and serve the frontend build with SPA fallback. Restrict direct access to Django and the database, and forward `X-Forwarded-Proto` only from a trusted proxy. Set `DEBUG=0`, `DJANGO_SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` (e.g. `https://studio.example.com`) and all PostgreSQL variables. Secure cookies are enabled when `DEBUG=0`. Provision real user accounts separately, run migrations, and do not run the demo seed in production. The supplied Nginx file is HTTP-only for local use and must not be exposed as-is.
 
+### Existing Ubuntu app4 instance (HTTP assessment only)
+
+The OmniAI Studio deployment on the shared EC2 instance uses public Nginx port
+`8004`, Gunicorn on `127.0.0.1:9004`, and its own PostgreSQL role/database
+`omniai4`. Its app4 systemd and Nginx configuration are independent of the
+other hosted applications. Build the frontend locally with `npm run build`;
+serve `dist/` from `/var/www/app4` and proxy `/api/`, `/admin/`, `/static/`,
+and `/media/` to the app4 backend. Configure `DEBUG=0`, a unique
+`DJANGO_SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, and the
+`POSTGRES_*` variables in a root-owned environment file. `SECURE_COOKIES=0`
+is only required when testing over plain HTTP; credentials and session cookies
+are then unencrypted in transit. Use HTTPS and omit this override before
+handling sensitive data. Do not run `seed_demo` on a public server because it
+uses a known demo password; provision a real administrator separately.
+
 ## API and testing
 
 OpenAPI schema: `/api/v1/schema/`; interactive documentation: `/api/v1/docs/`. Health check: `/api/v1/health/`. Lists support `?search=...`, `?workspace=ID`, `?page=2` and documented filters. The API uses session cookies and CSRF tokens: GET `/api/v1/csrf/`, then POST credentials to `/api/v1/login/` with `X-CSRFToken`; GET `/api/v1/me/` and POST `/api/v1/logout/`.
